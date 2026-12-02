@@ -1,6 +1,6 @@
 {
   "name": "@shinku-ever/dsh-temp-workspace",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Automatically create an isolated workspace directory for new DeepSeek Harness sessions",
   "type": "module",
   "license": "MIT",
