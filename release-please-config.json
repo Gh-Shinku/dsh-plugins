@@ -10,6 +10,7 @@
   "bump-minor-pre-major": true,
   "packages": {
     "packages/dsh-mcp-manager": { "component": "dsh-mcp-manager" },
-    "packages/dsh-desktop-notifications": { "component": "dsh-desktop-notifications" }
+    "packages/dsh-desktop-notifications": { "component": "dsh-desktop-notifications" },
+    "packages/dsh-temp-workspace": { "component": "dsh-temp-workspace" }
   }
 }

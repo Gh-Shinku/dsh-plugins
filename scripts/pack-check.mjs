@@ -177,3 +177,92 @@ await notificationClient.apply(
 console.log(
   `Verified ${notificationFiles.length} desktop notification files, declared Harness peers, settings-free startup, and browser isolation.`,
 );
+
+// Independently installable temporary workspace plugin: exercise the archive, host exports, and browser factory.
+const tempManifest = JSON.parse(await readFile("packages/dsh-temp-workspace/package.json", "utf8"));
+run("pnpm", ["--filter", tempManifest.name, "pack", "--pack-destination", artifacts]);
+const tempArchive = resolve(
+  artifacts,
+  `${tempManifest.name.replace(/^@/, "").replace("/", "-")}-${tempManifest.version}.tgz`,
+);
+const tempFiles = run("tar", ["-tzf", tempArchive]).trim().split(/\r?\n/);
+for (const required of [
+  "lib/index.js",
+  "lib/client.js",
+  "lib/typert.host.js",
+  "lib/typert.remote-client.js",
+  "lib/typert.remote-client.d.ts.map",
+  "lib/types/index.d.ts",
+  "lib/types/client/index.d.ts",
+  "cordis.patch.yml",
+  "README.md",
+  "LICENSE",
+])
+  assert(tempFiles.includes(`package/${required}`), `Temp workspace missing ${required}`);
+assert(!tempFiles.some((file) => /^package\/(src|test)\//.test(file)));
+const tempDirectory = resolve(artifacts, "packed-temp-workspace");
+assert.equal(relative(artifacts, tempDirectory), "packed-temp-workspace");
+await rm(tempDirectory, { recursive: true, force: true });
+await mkdir(tempDirectory, { recursive: true });
+run("tar", ["-xzf", tempArchive, "-C", tempDirectory]);
+const tempRoot = resolve(tempDirectory, "package");
+const packedTemp = JSON.parse(await readFile(`${tempRoot}/package.json`, "utf8"));
+assert.equal(packedTemp.engines.dsh, harnessVersion);
+assert.equal(packedTemp.dsh.bundle.patch, "./cordis.patch.yml");
+for (const file of ["index.js", "typert.host.js", "typert.remote-client.js"]) {
+  run(process.execPath, ["--check", `${tempRoot}/lib/${file}`]);
+  const source = await readFile(`${tempRoot}/lib/${file}`, "utf8");
+  for (const match of source.matchAll(/from\s+["']([^"']+)["']/g)) {
+    const specifier = match[1];
+    if (specifier.startsWith(".") || specifier.startsWith("node:")) continue;
+    const name = specifier.startsWith("@") ? specifier.split("/").slice(0, 2).join("/") : specifier.split("/")[0];
+    assert(
+      packedTemp.dependencies?.[name] || packedTemp.peerDependencies?.[name],
+      `Undeclared runtime dependency ${name}`,
+    );
+  }
+}
+const tempHost = await import(pathToFileURL(`${tempRoot}/lib/index.js`).href);
+assert.equal(typeof tempHost.default, "function");
+assert.ok(tempHost.Config, "Temp workspace must expose a Config schema");
+const tempReflection = await import(pathToFileURL(`${tempRoot}/lib/typert.host.js`).href);
+assert.equal(tempReflection.TYPERT.invocations.length, 1);
+const tempRemote = await import(pathToFileURL(`${tempRoot}/lib/typert.remote-client.js`).href);
+assert.equal(Object.keys(tempRemote.default.methods).length, 1);
+for (const [peer, version] of Object.entries(packedTemp.peerDependencies)) {
+  if (!peer.startsWith("@deepseek-ai/dsh-")) continue;
+  assert.equal(version, packedTemp.engines.dsh, `Mismatched Harness peer ${peer}`);
+  assert.equal(require(`${peer}/package.json`).version, version, `Wrong installed Harness peer ${peer}`);
+}
+const tempSource = await readFile(`${tempRoot}/lib/client.js`, "utf8");
+assert(
+  !/require\(["'](?:node:|electron|@deepseek-ai\/dsh-settings["'])/.test(tempSource),
+  "Host import in temp workspace client",
+);
+let tempClient;
+const tempPlatformRequests = new Set();
+runInNewContext(tempSource, {
+  window: {
+    __ModuleLoader__: {
+      load({ id, factory }) {
+        assert.equal(id, packedTemp.name);
+        tempClient = factory((specifier) => {
+          tempPlatformRequests.add(specifier);
+          return specifier === "@deepseek-ai/dsh-client-ui-primitives" ? {} : require(specifier);
+        });
+      },
+    },
+  },
+  console,
+});
+assert.equal(typeof tempClient.apply, "function");
+assert(tempPlatformRequests.has("@deepseek-ai/dsh-client-ui-primitives"));
+const tempPrimitiveBinding = tempSource.match(
+  /(?:const|let|var)\s+(\w+)\s*=\s*require\("@deepseek-ai\/dsh-client-ui-primitives"\)/,
+)?.[1];
+assert(tempPrimitiveBinding, "Native primitives must resolve through the browser module table");
+for (const component of ["Menu", "Button", "Input"])
+  assert(tempSource.includes(`${tempPrimitiveBinding}.${component}`), `Missing native ${component} usage`);
+console.log(
+  `Verified ${tempFiles.length} temp workspace files, declared Harness peers, Remote codec, and browser factory.`,
+);

@@ -1,0 +1,3 @@
+- insert:
+    - id: shinku-temp-workspace
+      name: "@shinku-ever/dsh-temp-workspace"

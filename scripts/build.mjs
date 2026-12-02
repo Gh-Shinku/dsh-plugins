@@ -46,6 +46,25 @@ await build({
   plugins: [decorators()],
   outputOptions: { entryFileNames: "[name].js" },
 });
+
+const tempWorkspace = "packages/dsh-temp-workspace";
+const tempWorkspaceOutput = resolve(tempWorkspace, "lib");
+if (relative(process.cwd(), tempWorkspaceOutput).replaceAll("\\", "/") !== `${tempWorkspace}/lib`)
+  throw new Error("Unexpected temp workspace build output");
+await rm(tempWorkspaceOutput, { recursive: true, force: true });
+tsc("host", tempWorkspace);
+await build({
+  entry: { index: `${tempWorkspace}/src/index.ts` },
+  outDir: `${tempWorkspace}/lib`,
+  platform: "node",
+  format: "esm",
+  clean: false,
+  dts: false,
+  sourcemap: false,
+  deps: { neverBundle: [/^@deepseek-ai\//] },
+  plugins: [decorators()],
+  outputOptions: { entryFileNames: "[name].js" },
+});
 await reflection();
 tsc("client", notifications);
 await build({
@@ -62,6 +81,28 @@ await build({
   outputOptions: {
     entryFileNames: "[name].js",
     banner: 'window.__ModuleLoader__.load({ id: "@shinku-ever/dsh-desktop-notifications", factory: (require) => {',
+    intro: "var module = { exports: {} }; var exports = module.exports;",
+    footer: "return module.exports; } });",
+  },
+});
+tsc("client", tempWorkspace);
+await build({
+  entry: { client: `${tempWorkspace}/src/client/index.ts` },
+  outDir: `${tempWorkspace}/lib`,
+  platform: "browser",
+  format: "cjs",
+  clean: false,
+  dts: false,
+  sourcemap: false,
+  deps: {
+    neverBundle: ["react", "react/jsx-runtime", "react-dom", "zod", "@deepseek-ai/dsh-client-ui-primitives"],
+    alwaysBundle: [/./],
+  },
+  inputOptions: { platform: "browser" },
+  define: { "process.env.NODE_ENV": '"production"' },
+  outputOptions: {
+    entryFileNames: "[name].js",
+    banner: 'window.__ModuleLoader__.load({ id: "@shinku-ever/dsh-temp-workspace", factory: (require) => {',
     intro: "var module = { exports: {} }; var exports = module.exports;",
     footer: "return module.exports; } });",
   },
