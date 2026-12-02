@@ -1,4 +1,5 @@
 {
   "packages/dsh-mcp-manager": "0.0.5",
-  "packages/dsh-desktop-notifications": "0.0.4"
+  "packages/dsh-desktop-notifications": "0.0.4",
+  "packages/dsh-temp-workspace": "0.0.1"
 }

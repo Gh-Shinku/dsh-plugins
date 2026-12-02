@@ -65,6 +65,36 @@ declare module '@deepseek-ai/cordis' { interface Context { shinkuDesktopNotifica
   );
   for (const name of ["package.json", "tsconfig.host.json"])
     await cp(`${notificationPackage}/${name}`, `${root}/${notificationPackage}/${name}`);
+  const tempWorkspacePackage = "packages/dsh-temp-workspace";
+  await mkdir(`${root}/${tempWorkspacePackage}/src`, { recursive: true });
+  const tempWorkspaceSource = ts.createSourceFile(
+    "index.ts",
+    await readFile(`${tempWorkspacePackage}/src/index.ts`, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const tempWorkspaceService = tempWorkspaceSource.statements.find(
+    (s) => ts.isClassDeclaration(s) && s.name?.text === "TempWorkspace",
+  );
+  if (!tempWorkspaceService) throw new Error("TempWorkspace declaration missing");
+  const tempWorkspaceMethods = tempWorkspaceService.members
+    .filter((m) => ts.isMethodDeclaration(m) && (ts.getDecorators(m) ?? []).length > 0)
+    .map(
+      (m) => `${tempWorkspaceSource.text.slice(m.getFullStart(), m.body.pos)} { throw new Error('reflection only'); }`,
+    )
+    .join("\n");
+  await writeFile(
+    `${root}/${tempWorkspacePackage}/src/index.ts`,
+    `import { Service, type Context } from '@deepseek-ai/cordis';
+import { Remote, bindTypertRemote } from '@deepseek-ai/dsh-typert-protocol';
+export class TempWorkspace extends Service { readonly typertRemote = bindTypertRemote(this, 'shinkuTempWorkspace'); constructor(ctx: Context) { super(ctx, 'shinkuTempWorkspace'); }
+${tempWorkspaceMethods}
+}
+declare module '@deepseek-ai/cordis' { interface Context { shinkuTempWorkspace: TempWorkspace; } }
+`,
+  );
+  for (const name of ["package.json", "tsconfig.host.json"])
+    await cp(`${tempWorkspacePackage}/${name}`, `${root}/${tempWorkspacePackage}/${name}`);
   const base = JSON.parse(await readFile("tsconfig.json", "utf8"));
   base.compilerOptions.paths = { "@deepseek-ai/dsh-typert-protocol": ["./packages/protocol/index.d.ts"] };
   await writeFile(`${root}/tsconfig.json`, JSON.stringify(base));
@@ -85,15 +115,17 @@ declare module '@deepseek-ai/cordis' { interface Context { shinkuDesktopNotifica
       references: [
         { path: `${pkg}/tsconfig.host.json` },
         { path: `${notificationPackage}/tsconfig.host.json` },
+        { path: `${tempWorkspacePackage}/tsconfig.host.json` },
         { path: "packages/protocol" },
       ],
     }),
   );
   const artifacts = new WorkspaceTypertGenerator(root).generate(
-    ["@shinku-ever/dsh-mcp-manager", "@shinku-ever/dsh-desktop-notifications"],
+    ["@shinku-ever/dsh-mcp-manager", "@shinku-ever/dsh-desktop-notifications", "@shinku-ever/dsh-temp-workspace"],
     ["host"],
   );
   await writeWorkspaceArtifacts(root, artifacts);
   await cp(`${root}/${pkg}/lib`, `${pkg}/lib`, { recursive: true });
   await cp(`${root}/${notificationPackage}/lib`, `${notificationPackage}/lib`, { recursive: true });
+  await cp(`${root}/${tempWorkspacePackage}/lib`, `${tempWorkspacePackage}/lib`, { recursive: true });
 }

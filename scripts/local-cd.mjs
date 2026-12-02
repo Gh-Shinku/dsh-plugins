@@ -41,8 +41,13 @@ const sha256 = async (path) =>
   createHash("sha256")
     .update(await readFile(path))
     .digest("hex");
+const packedDirs = {
+  "dsh-mcp-manager": "packed-smoke",
+  "dsh-desktop-notifications": "packed-notifications",
+  "dsh-temp-workspace": "packed-temp-workspace",
+};
 const plugins = await Promise.all(
-  ["dsh-mcp-manager", "dsh-desktop-notifications"].map(async (directory) => ({
+  ["dsh-mcp-manager", "dsh-desktop-notifications", "dsh-temp-workspace"].map(async (directory) => ({
     directory,
     manifest: await json(join(root, "packages", directory, "package.json")),
   })),
@@ -113,12 +118,7 @@ try {
     const manifest = await json(join(installed, "package.json"));
     assert.equal(manifest.version, plugin.version, `Installed version mismatch for ${plugin.name}`);
     assert(after.dsh?.profile?.bundles?.includes(plugin.name), `Bundle not enabled: ${plugin.name}`);
-    const packed = join(
-      root,
-      ".artifacts",
-      plugin.directory === "dsh-mcp-manager" ? "packed-smoke" : "packed-notifications",
-      "package",
-    );
+    const packed = join(root, ".artifacts", packedDirs[plugin.directory], "package");
     for (const file of [
       "cordis.patch.yml",
       ...(await readdir(join(packed, "lib"), { recursive: true, withFileTypes: true }))

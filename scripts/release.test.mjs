@@ -8,8 +8,10 @@ import { preview as previewFromHistory } from "./release-preview.mjs";
 
 const mcp = "packages/dsh-mcp-manager";
 const desktop = "packages/dsh-desktop-notifications";
+const tempWorkspace = "packages/dsh-temp-workspace";
 // Fixture expectations must not change when the real repository is released.
-const preview = (commits) => previewFromHistory(commits, { [mcp]: "0.0.1", [desktop]: "0.0.1" });
+const preview = (commits) =>
+  previewFromHistory(commits, { [mcp]: "0.0.1", [desktop]: "0.0.1", [tempWorkspace]: "0.0.1" });
 const commit = (message, files) => ({ sha: "a".repeat(40), message, files });
 
 test("root-only feature tooling never creates plugin release proposals", async () => {

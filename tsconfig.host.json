@@ -12,6 +12,9 @@
     },
     {
       "path": "./packages/dsh-desktop-notifications/tsconfig.host.json"
+    },
+    {
+      "path": "./packages/dsh-temp-workspace/tsconfig.host.json"
     }
   ]
 }
