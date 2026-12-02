@@ -34,8 +34,10 @@ export function resolveWorkspacePath(
   let withHome = expanded;
   if (expanded === "~") {
     withHome = env.homeDir;
-  } else if (expanded.startsWith("~/") || expanded.startsWith("~\\")) {
+  } else if (expanded.startsWith("~/")) {
     withHome = join(env.homeDir, expanded.slice(2));
+  } else if (expanded.startsWith("~\\")) {
+    withHome = join(env.homeDir, expanded.slice(2).replaceAll("\\", "/"));
   }
   return resolve(env.homeDir, withHome);
 }
