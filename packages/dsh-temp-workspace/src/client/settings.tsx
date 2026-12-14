@@ -6,7 +6,7 @@ import {
   IconRefreshOutlineRegular,
   Input,
   Menu,
-} from "@deepseek-ai/dsh-client-ui-primitives";
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { ConfigForm } from "@deepseek-ai/dsh-client-ui-settings/client";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import {

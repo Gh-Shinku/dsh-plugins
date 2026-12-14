@@ -4,7 +4,7 @@ import type {
   SessionListState,
   SessionReference,
 } from "@deepseek-ai/dsh-api-session-controller/client";
-import type { SessionStatusSnapshot } from "@deepseek-ai/dsh-client-ui-session/client";
+import type { SessionPendingInteractionBase } from "@deepseek-ai/dsh-client-ui-session/client";
 import type { SessionId } from "@deepseek-ai/dsh-session/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NotificationController } from "../src/client/controller.ts";
@@ -60,7 +60,7 @@ function harness(options: { running?: boolean; parent?: boolean; foreground?: bo
     revision: 0,
     change: { kind: "replace", entries: [] },
   });
-  const status = source<SessionStatusSnapshot>(new Map());
+  const status = source<ReadonlyMap<SessionId, SessionPendingInteractionBase>>(new Map());
   const generation = source<unknown>(1);
   const released = vi.fn();
   const reference = {
@@ -94,18 +94,7 @@ function harness(options: { running?: boolean; parent?: boolean; foreground?: bo
     } as unknown as SessionEventWindow);
   };
   const pending = (key: string | undefined) =>
-    status.set(
-      new Map([
-        [
-          id,
-          {
-            running: true,
-            completionUnread: false,
-            pendingInteraction: key ? { kind: "question", key, sessionId: id } : undefined,
-          },
-        ],
-      ]),
-    );
+    status.set(new Map(key ? [[id, { kind: "question", key, sessionId: id }]] : []));
   return {
     controller,
     row,
@@ -169,7 +158,7 @@ describe("desktop notification policy", () => {
     h.controller.setEnabled(true);
     expect(h.retain).not.toHaveBeenCalled();
   });
-  it("can start observing from the native UI running source before the catalog catches up", () => {
+  it("can start observing from the native pending interaction before the catalog catches up", () => {
     const h = harness({ running: false });
     h.controller.setEnabled(true);
     expect(h.retain).not.toHaveBeenCalled();

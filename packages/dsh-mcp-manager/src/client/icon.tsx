@@ -1,4 +1,4 @@
-import type { IconProps } from "@deepseek-ai/dsh-client-ui-primitives";
+import type { IconProps } from "@deepseek-ai/dsh-client-ui-primitives/client";
 
 /** MCP connector artwork from Simple Icons 16.31.0 (CC0), sized and colored like native tool glyphs. */
 export function McpIcon({ size = 16, className }: IconProps) {

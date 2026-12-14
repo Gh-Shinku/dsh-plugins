@@ -95,7 +95,7 @@ await build({
   dts: false,
   sourcemap: false,
   deps: {
-    neverBundle: ["react", "react/jsx-runtime", "react-dom", "zod", "@deepseek-ai/dsh-client-ui-primitives"],
+    neverBundle: ["react", "react/jsx-runtime", "react-dom", "zod", "@deepseek-ai/dsh-client-ui-primitives/client"],
     alwaysBundle: [/./],
   },
   inputOptions: { platform: "browser" },
@@ -117,7 +117,7 @@ await build({
   dts: false,
   sourcemap: false,
   deps: {
-    neverBundle: ["react", "react/jsx-runtime", "react-dom", "zod", "@deepseek-ai/dsh-client-ui-primitives"],
+    neverBundle: ["react", "react/jsx-runtime", "react-dom", "zod", "@deepseek-ai/dsh-client-ui-primitives/client"],
     alwaysBundle: [/./],
   },
   inputOptions: { platform: "browser" },

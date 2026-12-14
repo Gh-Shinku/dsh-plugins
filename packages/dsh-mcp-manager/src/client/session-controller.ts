@@ -271,7 +271,6 @@ export function mcpCommand(
     available: (session) => available(session.sessionId),
     ui: {
       kind: "popupSelect",
-      searchMode: "substring",
       searchLabels: () => ({ placeholder: t("profileSearch"), empty: t("noProfiles"), noResults: t("noResults") }),
       options: (session, signal) => resolve(session.sessionId).options(signal),
       onSelect: (option, session) =>

@@ -12,7 +12,7 @@ import {
   Input,
   Menu,
   Modal,
-} from "@deepseek-ai/dsh-client-ui-primitives";
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { McpServerView, ProfileSnapshot } from "../contracts.ts";
 import type { ManagerApi } from "./api.ts";

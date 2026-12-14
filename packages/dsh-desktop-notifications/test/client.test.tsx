@@ -54,9 +54,16 @@ async function fixture(
         throw new Error("Unexpected settings access");
       },
     },
-    sessions: { list: { getSnapshot: () => list, subscribe } },
+    sessions: {
+      list: { getSnapshot: () => list, subscribe },
+      retain: () => ({
+        binding: { eventSource: { getSnapshot: () => ({ entries: [], revision: 0 }), subscribe } },
+        ready: Promise.resolve(),
+        release: vi.fn(),
+      }),
+    },
     uiSession: {
-      sessionStatus: {
+      pendingInteractions: {
         getSnapshot: () => status,
         subscribe: (listener: () => void) => {
           statusListeners.add(listener);
@@ -81,7 +88,7 @@ async function fixture(
   };
   await apply(ctx as unknown as Context);
   const waiting = () => {
-    status.set("one", { pendingInteraction: { kind: "question", key: "new" } });
+    status.set("one", { kind: "question", key: "new", sessionId: "one" });
     for (const listener of statusListeners) listener();
   };
   return { sent, FakeNotification, waiting, ctx };

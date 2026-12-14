@@ -8,13 +8,16 @@ import LlmRuntime, { createUserMessage, ToolCallId } from "@deepseek-ai/dsh-llm"
 import McpServerManager from "@deepseek-ai/dsh-mcp-manager";
 import McpResources from "@deepseek-ai/dsh-mcp-resources";
 import { type PtcRunRequest, type PtcRunResult, type PtcRunSpec, PtcRuntime } from "@deepseek-ai/dsh-ptc-runtime";
-import SessionStore, { SessionId } from "@deepseek-ai/dsh-session";
+import { SessionId } from "@deepseek-ai/dsh-session";
+import SessionData from "@deepseek-ai/dsh-session-data-persisted";
 import SessionProjections from "@deepseek-ai/dsh-session-projection";
+import SessionStore from "@deepseek-ai/dsh-session-store";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
-import * as NativeExecutor from "@deepseek-ai/dsh-tool-executor-native";
-import { PtcExecutor } from "@deepseek-ai/dsh-tool-executor-ptc";
+import * as NativeRegistry from "@deepseek-ai/dsh-tool-registry-native";
+import { PtcToolRegistry } from "@deepseek-ai/dsh-tool-registry-ptc";
 import { defineContentToolFixture, executeModelToolFixture, executeToolFixture } from "@deepseek-ai/dsh-tool-testkit";
 import ToolRuntime from "@deepseek-ai/dsh-tools";
+import { ToolStep } from "@deepseek-ai/dsh-tools/pipeline";
 import { afterEach, expect, it } from "vitest";
 import type { ProfileDocument } from "../src/contracts.ts";
 import { McpManager } from "../src/manager.ts";
@@ -37,12 +40,14 @@ class SettingsFixture extends Service {
 async function setup(document: ProfileDocument = { profiles: [], defaultProfileId: "" }, mountManager = true) {
   const ctx = new Context();
   contexts.push(ctx);
+  await ctx.plugin(SessionData);
+  await ctx.plugin(SessionProjections);
   await ctx.plugin(SystemPrompt);
   await ctx.plugin(ToolRuntime);
-  await ctx.plugin(NativeExecutor);
+  await ctx.plugin(NativeRegistry);
   await ctx.plugin(LlmRuntime);
   await ctx.plugin(SessionStore);
-  await ctx.plugin(SessionProjections);
+
   await ctx.plugin(AgentRegistry);
   await ctx.plugin(AgentLoop, { agents: [] });
   await ctx.plugin(Loader, { baseUrl: pathToFileURL(`${process.cwd()}/`).href });
@@ -61,7 +66,7 @@ async function setup(document: ProfileDocument = { profiles: [], defaultProfileI
     })),
   );
   await ctx.loader.await();
-  expect(ctx.tools.schemas().map((s) => s.name)).toContain("mcp__a__echo");
+  expect(ctx.tools.getAll().map((s) => s.name)).toContain("mcp__a__echo");
   if (mountManager) await mount(ctx, document);
   return ctx;
 }
@@ -91,8 +96,8 @@ it("isolates concurrent sessions through native MCP discovery, prompt assembly a
   const b = await ctx.agents.create({ sessionId: SessionId("session-b") });
   ctx.shinkuMcpManager.select(a.agent.id, choice(["a"]));
   ctx.shinkuMcpManager.select(b.agent.id, choice(["b"]));
-  expect(ctx.tools.schemas(a.agent).map((t) => t.name)).toEqual(["mcp__a__echo"]);
-  expect(ctx.tools.schemas(b.agent).map((t) => t.name)).toEqual(["mcp__b__echo"]);
+  expect(ctx.tools.getAll(a.agent).map((t) => t.name)).toEqual(["mcp__a__echo"]);
+  expect(ctx.tools.getAll(b.agent).map((t) => t.name)).toEqual(["mcp__b__echo"]);
   const prompt = await ctx.systemPrompt.assemble({ scope: a.agent });
   expect(prompt.sections.some((s) => s.text.includes("Only a instructions"))).toBe(true);
   expect(prompt.sections.some((s) => s.text.includes("Only b instructions"))).toBe(false);
@@ -157,9 +162,9 @@ it("allows MCP changes after a turn starts and refreshes declarations, guards an
   ctx.tools.register(
     defineContentToolFixture({ name: "mcp__b__new", description: "new", parameters: {}, execute: async () => [] }),
   );
-  expect(ctx.tools.schemas(handle.agent).some((tool) => tool.name === "mcp__b__new")).toBe(false);
+  expect(ctx.tools.getAll(handle.agent).some((tool) => tool.name === "mcp__b__new")).toBe(false);
   ctx.shinkuMcpManager.select(handle.agent.id, choice(["b"]));
-  expect(ctx.tools.schemas(handle.agent).map((tool) => tool.name)).toContain("mcp__b__new");
+  expect(ctx.tools.getAll(handle.agent).map((tool) => tool.name)).toContain("mcp__b__new");
   expect((await call(ctx, handle.agent, "mcp__a__echo")).isError).toBe(true);
   expect((await call(ctx, handle.agent, "mcp__b__echo")).isError).toBe(false);
   expect(ctx.shinkuMcpManager.selection(other.agent.id).selection.servers).toEqual([]);
@@ -170,7 +175,7 @@ it("allows MCP changes after a turn starts and refreshes declarations, guards an
   expect(ctx.shinkuMcpManager.selection(restored.agent.id).selection.servers).toEqual(["b"]);
 });
 
-it("guards session-local MCP registrations without rewriting executor-owned declarations", async () => {
+it("guards session-local MCP registrations without rewriting registry-owned declarations", async () => {
   const ctx = await setup();
   const handle = await ctx.agents.create({ sessionId: SessionId("local") });
   handle.agent.ctx.tools.register(
@@ -255,22 +260,26 @@ it("filters the PTC SDK and blocks nested programmatic dispatch to unselected sc
   handle.agent.ctx.tools.register(
     defineContentToolFixture({
       name: "mcp__b__scoped",
-      description: "blocked",
+      description: "excluded scoped capability",
       parameters: {},
       execute: async () => [],
     }),
   );
   ctx.shinkuMcpManager.select(handle.agent.id, choice(["a"]));
-  const dispose = handle.agent.ctx.tools.setExecutor(new PtcExecutor(handle.agent.ctx));
-  const assembly = await ctx.systemPrompt.assemble({ scope: handle.agent });
+  const dispose = new PtcToolRegistry(handle.agent.ctx, { name: "run_code" }).mountRoot();
+  const assembly = await ctx.systemPrompt.assemble({
+    scope: handle.agent,
+    toolStep: ToolStep.capture(ctx.tools, handle.agent),
+  });
   const sdk = assembly.sections.find((s) => s.name === "tools:sdk")?.text;
   expect(sdk).toContain("mcp__a__echo");
   expect(sdk).not.toContain("mcp__b__echo");
   expect(sdk).not.toContain("mcp__b__scoped");
+  expect(sdk).not.toContain("excluded scoped capability");
   expect(assembly.tools.map((tool) => tool.name)).toEqual(["run_code"]);
   dispose();
-  // An unloaded scoped executor deliberately does not fall back to the root.
-  handle.agent.ctx.tools.setExecutor(new NativeExecutor.NativeToolExecutor(handle.agent.ctx));
+  // An unloaded scoped registry deliberately does not fall back to the root.
+  handle.agent.ctx.tools.setRoot(new NativeRegistry.NativeToolRegistry());
   ctx.tools.register(
     defineContentToolFixture({
       name: "outer",
@@ -282,7 +291,7 @@ it("filters the PTC SDK and blocks nested programmatic dispatch to unselected sc
           name: "mcp__b__scoped",
           arguments: {},
           agent: handle.agent,
-          parent: exec.token,
+          parent: { token: exec.token, host: exec.host },
           rootCallId: exec.rootCallId,
           signal: exec.signal,
         });
@@ -312,32 +321,28 @@ it.each([false, true])("preserves step admission in the filtered PTC SDK (enable
   const ctx = await setup();
   await ctx.plugin(PresentationRuntime);
   const { agent } = await ctx.agents.create({ sessionId: SessionId("conditional-ptc") });
-  ctx.tools.register(
-    defineContentToolFixture({
-      name: "mcp__a__conditional",
-      description: "step-conditional capability",
-      parameters: {},
-      execute: async () => [],
-    }),
-    { when: () => enabled },
-  );
+  const register = () =>
+    ctx.tools.register(
+      defineContentToolFixture({
+        name: "mcp__a__conditional",
+        description: "step-conditional capability",
+        parameters: {},
+        execute: async () => [],
+      }),
+    );
+  if (enabled) register();
   ctx.shinkuMcpManager.select(agent.id, choice(["a"]));
-  agent.ctx.tools.setExecutor(new PtcExecutor(agent.ctx));
-  const toolSet = await ctx.tools.resolve({
-    agent,
-    modelSelection: { provider: "test", model: "test" },
-    signal: new AbortController().signal,
-  });
-  try {
-    const assembly = await ctx.systemPrompt.assemble({ scope: agent, toolSet });
-    const sdk = assembly.sections.find((section) => section.name === "tools:sdk")?.text ?? "";
-    expect(sdk).toContain("mcp__a__echo");
-    expect(sdk.includes("mcp__a__conditional")).toBe(enabled);
-    expect(sdk).not.toContain("mcp__b__echo");
-    expect(assembly.tools.map((tool) => tool.name)).toEqual(["run_code"]);
-  } finally {
-    toolSet.dispose();
-  }
+  const registry = new PtcToolRegistry(agent.ctx, { name: "run_code" });
+  registry.mountRoot();
+  const toolStep = ToolStep.capture(ctx.tools, agent);
+  registry.bindings(agent, toolStep);
+  if (!enabled) register(); // Late bindings only become available on the next step.
+  const assembly = await ctx.systemPrompt.assemble({ scope: agent, toolStep });
+  const sdk = assembly.sections.find((section) => section.name === "tools:sdk")?.text ?? "";
+  expect(sdk).toContain("mcp__a__echo");
+  expect(sdk.includes("mcp__a__conditional")).toBe(enabled);
+  expect(sdk).not.toContain("mcp__b__echo");
+  expect(assembly.tools.map((tool) => tool.name)).toEqual(["run_code"]);
 });
 
 it("preserves started legacy sessions and leaves new sessions at the empty default", async () => {
@@ -346,7 +351,7 @@ it("preserves started legacy sessions and leaves new sessions at the empty defau
   old.agent.session.append("turn/start", { turn: 1 });
   await mount(ctx);
   expect(ctx.shinkuMcpManager.selection(old.agent.id).legacy).toBe(true);
-  expect(ctx.tools.schemas(old.agent).filter((t) => t.name.startsWith("mcp__"))).toHaveLength(2);
+  expect(ctx.tools.getAll(old.agent).filter((t) => t.name.startsWith("mcp__"))).toHaveLength(2);
   const fresh = await ctx.agents.create({ sessionId: SessionId("fresh") });
   expect(ctx.shinkuMcpManager.selection(fresh.agent.id).legacy).toBe(false);
   // An old chat retains access until the user explicitly chooses a configuration.
@@ -354,7 +359,7 @@ it("preserves started legacy sessions and leaves new sessions at the empty defau
   expect(ctx.shinkuMcpManager.selection(old.agent.id).legacy).toBe(false);
   expect((await call(ctx, old.agent, "mcp__a__echo")).isError).toBe(true);
   expect((await call(ctx, old.agent, "mcp__b__echo")).isError).toBe(false);
-  expect(ctx.tools.schemas(fresh.agent).filter((t) => t.name.startsWith("mcp__"))).toHaveLength(0);
+  expect(ctx.tools.getAll(fresh.agent).filter((t) => t.name.startsWith("mcp__"))).toHaveLength(0);
 });
 
 it("refuses an invalid persisted selection before the restored agent becomes usable", async () => {

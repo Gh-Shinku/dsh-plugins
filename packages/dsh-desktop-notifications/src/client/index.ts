@@ -66,7 +66,7 @@ function mountNotifications(ctx: Context): void {
   };
   const controller = new NotificationController(
     ctx.sessions,
-    ctx.uiSession.sessionStatus,
+    ctx.uiSession.pendingInteractions,
     (ctx.get("connection") as ConnectionHandle).generation,
     {
       foreground,

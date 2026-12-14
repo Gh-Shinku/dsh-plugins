@@ -4,9 +4,19 @@ import { interpolate } from "@deepseek-ai/cordis-plugin-loader";
 import type {} from "@deepseek-ai/dsh-mcp-manager";
 import type { ScopeKey } from "@deepseek-ai/dsh-scope";
 import { scopeChainOf, scopeOf } from "@deepseek-ai/dsh-scope";
-import type {} from "@deepseek-ai/dsh-tools";
+import { ToolRegistryUnavailableError } from "@deepseek-ai/dsh-tools";
 import type { McpServerView } from "./contracts.ts";
 import { serverForTool } from "./domain.ts";
+
+// Root replacement emits tools/change while the previous registry is unavailable.
+export function registryTools(ctx: Context, scope?: ScopeKey) {
+  try {
+    return ctx.tools.getAll(scope);
+  } catch (error) {
+    if (error instanceof ToolRegistryUnavailableError) return [];
+    throw error;
+  }
+}
 
 /** Catalog reads do not connect, disconnect, or invoke any MCP server. */
 export function readCatalog(ctx: Context, scope?: ScopeKey): McpServerView[] {
@@ -59,7 +69,7 @@ export function readCatalog(ctx: Context, scope?: ScopeKey): McpServerView[] {
   }
   // The manager's own agent restrictions must not erase the browsable catalog.
   // A scoped registration shadows the global schema of the same name.
-  const schemas = [...new Map([...ctx.tools.schemas(), ...ctx.tools.schemas(scope)].map((s) => [s.name, s])).values()];
+  const schemas = [...new Map([...registryTools(ctx), ...registryTools(ctx, scope)].map((s) => [s.name, s])).values()];
   for (const schema of schemas) {
     const id = serverForTool(schema.name, servers);
     const server = servers.find((s) => s.id === id);
