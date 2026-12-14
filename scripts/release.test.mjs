@@ -23,12 +23,14 @@ test("real strategy routes package commits, aggregates bumps and writes versions
     commit("fix: restore selection", [`${mcp}/src/manager.ts`]),
     commit("feat: add server search", [`${mcp}/src/client/index.ts`]),
     commit("fix: restore task notification", [`${desktop}/src/client/index.ts`]),
+    commit("feat: add temporary workspaces", [`${tempWorkspace}/src/index.ts`]),
   ]);
   assert.deepEqual(
     proposals.map((item) => [item.path, item.version]),
     [
-      [mcp, "0.1.0"],
+      [mcp, "0.0.2"],
       [desktop, "0.0.2"],
+      [tempWorkspace, "0.0.2"],
     ],
   );
   for (const item of proposals) {
