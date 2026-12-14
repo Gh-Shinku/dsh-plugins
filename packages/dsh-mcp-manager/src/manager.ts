@@ -3,14 +3,13 @@ import { type Context, Service } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type {} from "@deepseek-ai/dsh-mcp-resources";
 import type { Session, SessionId } from "@deepseek-ai/dsh-session";
-import { appendPluginRecord, pluginRecordOf } from "@deepseek-ai/dsh-session";
+import { appendPluginRecord, pluginRecordOf } from "@deepseek-ai/dsh-session-store";
 import type {} from "@deepseek-ai/dsh-settings";
 import type {} from "@deepseek-ai/dsh-system-prompt";
-import { renderToolsSdk, renderToolsSdkPy } from "@deepseek-ai/dsh-tool-executor-ptc";
 import type { ToolRestriction } from "@deepseek-ai/dsh-tools";
 import { bindTypertRemote, Remote, RemoteError } from "@deepseek-ai/dsh-typert-protocol";
 import z from "@deepseek-ai/schemastery";
-import { readCatalog } from "./catalog.ts";
+import { readCatalog, registryTools } from "./catalog.ts";
 import type { McpServerView, ProfileDocument, ProfileSnapshot, SelectionView, SessionSelection } from "./contracts.ts";
 import { allowsTool, defaultSelection, profileDocumentSchema, selectedNamespace, selectionSchema } from "./domain.ts";
 
@@ -63,6 +62,28 @@ export function hasStarted(session: Session): boolean {
   return session.snapshotEvents().some((event) => event.type === "turn/start");
 }
 
+// A PTC root exposes only run_code. Preserve its step-specific bindings and
+// remove denied members (including their docs) from both generated maps.
+function filterSdk(text: string, allowed: (name: string) => boolean): string {
+  return text.replace(/^interface Tool(?:Args|Output)Map \{\n[\s\S]*?^\}/gm, (block) => {
+    let include = true;
+    let doc = "";
+    const lines: string[] = [];
+    for (const line of block.split("\n")) {
+      if (line.startsWith("  /**")) {
+        doc = line;
+        continue;
+      }
+      const member = /^ {2}(?:"([^"]+)"|([\w$]+)): /.exec(line);
+      if (member) include = allowed(member[1] ?? member[2] ?? "");
+      if (include && doc) lines.push(doc);
+      doc = "";
+      if (include || line === "}") lines.push(line);
+    }
+    return lines.join("\n");
+  });
+}
+
 /** Host authority for reusable templates and per-session MCP admission. */
 export class McpManager extends Service {
   readonly typertRemote = bindTypertRemote(this, "shinkuMcpManager");
@@ -113,20 +134,9 @@ export class McpManager extends Service {
         });
       for (const section of sections) {
         if (section.name !== "tools:sdk" || !section.text) continue;
-        const runtime = agent.ctx.get("ptcRuntime");
-        if (!runtime) throw new Error("MCP filtering requires the active PTC runtime");
-        const schemas = this.owner.tools
-          .schemas(agent, context.toolSet)
-          .filter((s) => s.name !== "run_code" && allowed(s.name))
-          .map((s) => {
-            const definition = this.owner.tools.get(s.name, agent, context.toolSet);
-            if (!definition) throw new Error(`Tool disappeared during MCP schema projection: ${s.name}`);
-            return { ...s, output: definition.output.schema };
-          });
-        section.text =
-          runtime.language === "python" ? renderToolsSdkPy(schemas) : renderToolsSdk(schemas, runtime.programFormat);
+        section.text = filterSdk(section.text, allowed);
       }
-      // Tool declarations belong to the active executor; native restrictions
+      // Tool declarations belong to the active registry; native restrictions
       // filter inherited tools and the guard below protects scoped registrations.
       return { ...assembly, sections };
     });
@@ -249,8 +259,7 @@ export class McpManager extends Service {
         this.restrictions.delete(agent);
         if (view.legacy) continue;
         const servers = readCatalog(this.owner, agent);
-        const deny = this.owner.tools
-          .schemas()
+        const deny = registryTools(this.owner)
           .filter((s) => !allowsTool(s.name, view.selection, servers))
           .map((s) => s.name);
         if (deny.length) {

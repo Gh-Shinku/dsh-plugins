@@ -76,7 +76,7 @@ runInNewContext(await readFile(`${packageRoot}/lib/client.js`, "utf8"), {
           platformRequests.add(specifier);
           // Node has no CSS module loader. Component rendering is tested with the
           // real primitives under Vitest; this smoke checks the browser factory's external edges.
-          return specifier === "@deepseek-ai/dsh-client-ui-primitives" ? {} : require(specifier);
+          return specifier === "@deepseek-ai/dsh-client-ui-primitives/client" ? {} : require(specifier);
         });
       },
     },
@@ -86,13 +86,13 @@ runInNewContext(await readFile(`${packageRoot}/lib/client.js`, "utf8"), {
   clearTimeout,
 });
 assert.equal(typeof browserExports.apply, "function");
-assert(platformRequests.has("@deepseek-ai/dsh-client-ui-primitives"));
+assert(platformRequests.has("@deepseek-ai/dsh-client-ui-primitives/client"));
 assert(manifest.dsh.client.inject.includes("@deepseek-ai/dsh-client-ui-commands"));
 assert.equal(manifest.peerDependencies["@deepseek-ai/dsh-client-ui-commands"], harnessVersion);
 assert(browserExports.inject.includes("commandUi"));
 const browserSource = await readFile(`${packageRoot}/lib/client.js`, "utf8");
 const primitiveBinding = browserSource.match(
-  /(?:const|let|var)\s+(\w+)\s*=\s*require\("@deepseek-ai\/dsh-client-ui-primitives"\)/,
+  /(?:const|let|var)\s+(\w+)\s*=\s*require\("@deepseek-ai\/dsh-client-ui-primitives\/client"\)/,
 )?.[1];
 assert(primitiveBinding, "Native primitives must resolve through the browser module table");
 for (const component of ["Modal", "Menu", "Button", "Input", "Checkbox"])
@@ -248,7 +248,7 @@ runInNewContext(tempSource, {
         assert.equal(id, packedTemp.name);
         tempClient = factory((specifier) => {
           tempPlatformRequests.add(specifier);
-          return specifier === "@deepseek-ai/dsh-client-ui-primitives" ? {} : require(specifier);
+          return specifier === "@deepseek-ai/dsh-client-ui-primitives/client" ? {} : require(specifier);
         });
       },
     },
@@ -256,9 +256,9 @@ runInNewContext(tempSource, {
   console,
 });
 assert.equal(typeof tempClient.apply, "function");
-assert(tempPlatformRequests.has("@deepseek-ai/dsh-client-ui-primitives"));
+assert(tempPlatformRequests.has("@deepseek-ai/dsh-client-ui-primitives/client"));
 const tempPrimitiveBinding = tempSource.match(
-  /(?:const|let|var)\s+(\w+)\s*=\s*require\("@deepseek-ai\/dsh-client-ui-primitives"\)/,
+  /(?:const|let|var)\s+(\w+)\s*=\s*require\("@deepseek-ai\/dsh-client-ui-primitives\/client"\)/,
 )?.[1];
 assert(tempPrimitiveBinding, "Native primitives must resolve through the browser module table");
 for (const component of ["Menu", "Button", "Input"])

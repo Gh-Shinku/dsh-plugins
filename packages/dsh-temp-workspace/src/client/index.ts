@@ -2,7 +2,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-api-remotes/client";
 import type {} from "@deepseek-ai/dsh-client-locale/client";
-import { IconFolderOpenOutlineRegular } from "@deepseek-ai/dsh-client-ui-primitives";
+import { IconFolderOpenOutlineRegular } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type {} from "@deepseek-ai/dsh-client-ui-renderer/client";
 import type {} from "@deepseek-ai/dsh-client-ui-settings/client";
 import type { StartSessionOptions, UiWorkspace } from "@deepseek-ai/dsh-client-ui-workspace/client";

@@ -4,7 +4,7 @@ import { runInThisContext } from "node:vm";
 import * as cordis from "@deepseek-ai/cordis";
 import * as store from "@deepseek-ai/dsh-client-store";
 import type { ClientSessionContext, InputTriggerSource } from "@deepseek-ai/dsh-client-ui-input-trigger/client";
-import * as primitives from "@deepseek-ai/dsh-client-ui-primitives";
+import * as primitives from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { SessionId } from "@deepseek-ai/dsh-session/types";
 import * as react from "react";
 import * as jsx from "react/jsx-runtime";
@@ -20,7 +20,7 @@ import type { SelectionView } from "../src/contracts.ts";
 const modules: Record<string, unknown> = {
   "@deepseek-ai/cordis": cordis,
   "@deepseek-ai/dsh-client-store": store,
-  "@deepseek-ai/dsh-client-ui-primitives": primitives,
+  "@deepseek-ai/dsh-client-ui-primitives/client": primitives,
   "react/jsx-runtime": jsx,
   react,
 };

@@ -4,7 +4,7 @@ import {
   IconCloseOutlineRegular,
   IconRefreshOutlineRegular,
   Modal,
-} from "@deepseek-ai/dsh-client-ui-primitives";
+} from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { ProfileMenu, ServerTree } from "./components.tsx";
 import { McpIcon } from "./icon.tsx";

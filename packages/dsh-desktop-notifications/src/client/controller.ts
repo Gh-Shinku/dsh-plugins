@@ -5,7 +5,7 @@ import type {
   SessionReference,
   SessionSummary,
 } from "@deepseek-ai/dsh-api-session-controller/client";
-import type { SessionStatusSnapshot } from "@deepseek-ai/dsh-client-ui-session/client";
+import type { SessionPendingInteractionBase } from "@deepseek-ai/dsh-client-ui-session/client";
 import type { SessionId } from "@deepseek-ai/dsh-session/types";
 
 declare module "@deepseek-ai/dsh-api-session-controller/client" {
@@ -54,7 +54,7 @@ export class NotificationController {
 
   constructor(
     private readonly sessions: Pick<ISessions, "list" | "retain">,
-    private readonly status: Source<SessionStatusSnapshot>,
+    private readonly status: Source<ReadonlyMap<SessionId, SessionPendingInteractionBase>>,
     connection: Source<unknown>,
     private readonly env: NotificationEnvironment,
   ) {
@@ -82,18 +82,15 @@ export class NotificationController {
   }
 
   private seedInteractions(): void {
-    for (const [id, state] of this.status.getSnapshot()) {
-      const interaction = state.pendingInteraction;
-      if (interaction) this.rememberInteraction(id, `${interaction.kind}:${interaction.key}`);
+    for (const [id, interaction] of this.status.getSnapshot()) {
+      this.rememberInteraction(id, `${interaction.kind}:${interaction.key}`);
     }
   }
 
   private observeInteractions(): void {
     if (!this.active || this.resetting || !this.enabled || this.generation === undefined) return;
     this.reconcile();
-    for (const [id, state] of this.status.getSnapshot()) {
-      const pending = state.pendingInteraction;
-      if (!pending) continue;
+    for (const [id, pending] of this.status.getSnapshot()) {
       const key = `${pending.kind}:${pending.key}`;
       if (!this.interactions.get(id)?.has(key)) {
         this.rememberInteraction(id, key);
@@ -113,7 +110,7 @@ export class NotificationController {
     return (
       !!row &&
       (row.running ||
-        this.status.getSnapshot().get(id)?.running === true ||
+        this.status.getSnapshot().has(id) ||
         Object.entries(row.retainedBy).some(([source, count]) => source !== "desktopNotifications" && (count ?? 0) > 0))
     );
   }

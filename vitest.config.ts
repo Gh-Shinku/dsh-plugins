@@ -6,6 +6,6 @@ export default defineConfig({
   test: {
     include: ["packages/*/test/**/*.test.{ts,tsx}"],
     testTimeout: 5000,
-    server: { deps: { inline: ["@deepseek-ai/dsh-client-ui-primitives"] } },
+    setupFiles: ["./scripts/test-primitives.mjs"],
   },
 });
