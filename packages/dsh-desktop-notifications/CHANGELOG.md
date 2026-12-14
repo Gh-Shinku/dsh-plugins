@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.5](https://github.com/Gh-Shinku/dsh-plugins/compare/dsh-desktop-notifications-v0.0.4...dsh-desktop-notifications-v0.0.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* support DeepSeek Harness 0.3.0-rc.2 across all three plugins ([#15](https://github.com/Gh-Shinku/dsh-plugins/issues/15)) ([df1ca04](https://github.com/Gh-Shinku/dsh-plugins/commit/df1ca0440cef9ffa7d42a1af0ae517b4bc951589))
+
 ## [0.0.4](https://github.com/Gh-Shinku/dsh-plugins/compare/dsh-desktop-notifications-v0.0.3...dsh-desktop-notifications-v0.0.4) (2026-11-19)
 
 
