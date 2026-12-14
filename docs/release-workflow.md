@@ -4,7 +4,7 @@ Release Please maintains one combined version PR for the independently versioned
 
 ## Ordinary delivery
 
-Use `fix` for a patch, `feat` for a feature, and `!` or a `BREAKING CHANGE` footer for breaking changes. Under the configured pre-1.0 policy, features and breaking changes bump minor; fixes bump patch. After 1.0, breaking changes bump major. Prefer squash-merging an ordinary PR with a final user-facing Conventional Commit title. Review all commits if preserving a multi-commit merge instead.
+Use `fix` for a fix, `feat` for a feature, and `!` or a `BREAKING CHANGE` footer for breaking changes. Before 1.0, fixes and features bump the patch version. Breaking changes bump the minor version. From 1.0 onward, fixes bump patch, features bump minor, and breaking changes bump major. Prefer squash-merging an ordinary PR with a final user-facing Conventional Commit title. Review all commits if preserving a multi-commit merge instead.
 
 Only configured package paths contribute to their releases. Shared tooling, CI, and root documentation normally do not cause a package release. If a root change changes shipped behavior, include the corresponding package change and release intent. A commit touching both plugins can contribute to both release notes; scope text alone does not select a package. Keep unrelated work in separate PRs.
 

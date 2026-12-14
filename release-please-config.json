@@ -8,6 +8,7 @@
   "draft": true,
   "force-tag-creation": true,
   "bump-minor-pre-major": true,
+  "bump-patch-for-minor-pre-major": true,
   "packages": {
     "packages/dsh-mcp-manager": { "component": "dsh-mcp-manager" },
     "packages/dsh-desktop-notifications": { "component": "dsh-desktop-notifications" },
