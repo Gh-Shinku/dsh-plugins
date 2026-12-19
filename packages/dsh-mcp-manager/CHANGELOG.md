@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.7](https://github.com/Gh-Shinku/dsh-plugins/compare/dsh-mcp-manager-v0.0.6...dsh-mcp-manager-v0.0.7) (2026-12-19)
+
+
+### Bug Fixes
+
+* support DeepSeek Harness 0.3.0-rc.4 across all three plugins ([#17](https://github.com/Gh-Shinku/dsh-plugins/issues/17)) ([e04fcdd](https://github.com/Gh-Shinku/dsh-plugins/commit/e04fcdd987705728c4e250515134b2e954bf3dab))
+
 ## [0.0.6](https://github.com/Gh-Shinku/dsh-plugins/compare/dsh-mcp-manager-v0.0.5...dsh-mcp-manager-v0.0.6) (2026-12-14)
 
 
