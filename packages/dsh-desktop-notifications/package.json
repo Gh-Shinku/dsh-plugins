@@ -1,6 +1,6 @@
 {
   "name": "@shinku-ever/dsh-desktop-notifications",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "Background task and interaction notifications for DeepSeek Harness desktop",
   "type": "module",
   "license": "MIT",

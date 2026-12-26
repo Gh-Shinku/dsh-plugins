@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.4](https://github.com/Gh-Shinku/dsh-plugins/compare/dsh-temp-workspace-v0.0.3...dsh-temp-workspace-v0.0.4) (2026-12-26)
+
+
+### Bug Fixes
+
+* support DeepSeek Harness 0.4.0-alpha.2 across all three plugins ([#19](https://github.com/Gh-Shinku/dsh-plugins/issues/19)) ([28a85be](https://github.com/Gh-Shinku/dsh-plugins/commit/28a85be0f4a9c6949adcf5d1ae0ad0e9c175d600))
+
 ## [0.0.3](https://github.com/Gh-Shinku/dsh-plugins/compare/dsh-temp-workspace-v0.0.2...dsh-temp-workspace-v0.0.3) (2026-12-19)
 
 
