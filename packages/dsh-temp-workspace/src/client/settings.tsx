@@ -43,9 +43,9 @@ export const styles = `
 .shinku-tw-trigger { min-width:0; max-width:100%; }
 .shinku-tw-trigger > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .shinku-tw-trigger > svg { flex:none; }
-.shinku-tw-secondary { border:0; background:var(--dsw-alias-bg-module-platform); color:var(--dsw-alias-label-primary); box-shadow:inset 0 0 0 var(--dsh-hairline-width,0.5px) var(--dsh-button-outline-color,var(--dsw-alias-border-l4)); }
+button.shinku-tw-secondary { border:0; background:var(--dsw-alias-bg-module-platform); color:var(--dsw-alias-label-primary); box-shadow:inset 0 0 0 var(--dsh-hairline-width,0.5px) var(--dsh-button-outline-color,var(--dsw-alias-border-l4)); }
 @media(hover:hover) {
-  .shinku-tw-secondary:hover:not(:disabled) { background:var(--dsw-alias-interactive-bg-hover); }
+  button.shinku-tw-secondary:hover:not(:disabled) { background:var(--dsw-alias-interactive-bg-hover); }
 }
 .shinku-tw-preset-item { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .shinku-tw-preview { font-family:var(--ds-font-family-code); font-size:13px; line-height:20px; color:var(--dsw-alias-label-secondary); overflow-wrap:anywhere; }

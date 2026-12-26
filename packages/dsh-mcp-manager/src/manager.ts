@@ -63,25 +63,34 @@ export function hasStarted(session: Session): boolean {
 }
 
 // A PTC root exposes only run_code. Preserve its step-specific bindings and
-// remove denied members (including their docs) from both generated maps.
+// remove denied tool sections (including their docs) from the generated SDK.
+const SDK_SECTION_SEPARATOR = "\n\nAvailable `run_code` tool `";
+const SDK_SECTION_PREFIX = "Available `run_code` tool `";
+
+function sdkToolName(section: string): string | undefined {
+  const fence = section.indexOf("```ts\n");
+  if (fence === -1) return undefined;
+  const line = section.slice(fence + "```ts\n".length).split("\n", 1)[0] ?? "";
+  const bare = /^tools\.([A-Za-z_$][A-Za-z0-9_$]*): /.exec(line);
+  if (bare) return bare[1];
+  const quoted = /^tools\[("(?:[^"\\]|\\.)*")\]: /.exec(line);
+  if (!quoted) return undefined;
+  try {
+    return JSON.parse(quoted[1] ?? "") as string;
+  } catch {
+    return undefined;
+  }
+}
+
 function filterSdk(text: string, allowed: (name: string) => boolean): string {
-  return text.replace(/^interface Tool(?:Args|Output)Map \{\n[\s\S]*?^\}/gm, (block) => {
-    let include = true;
-    let doc = "";
-    const lines: string[] = [];
-    for (const line of block.split("\n")) {
-      if (line.startsWith("  /**")) {
-        doc = line;
-        continue;
-      }
-      const member = /^ {2}(?:"([^"]+)"|([\w$]+)): /.exec(line);
-      if (member) include = allowed(member[1] ?? member[2] ?? "");
-      if (include && doc) lines.push(doc);
-      doc = "";
-      if (include || line === "}") lines.push(line);
-    }
-    return lines.join("\n");
-  });
+  const parts = text.split(SDK_SECTION_SEPARATOR);
+  if (parts.length === 1) return text;
+  const kept = [parts[0] ?? ""];
+  for (const body of parts.slice(1)) {
+    const name = sdkToolName(`${SDK_SECTION_PREFIX}${body}`);
+    if (name !== undefined && allowed(name)) kept.push(body);
+  }
+  return kept.join(SDK_SECTION_SEPARATOR);
 }
 
 /** Host authority for reusable templates and per-session MCP admission. */

@@ -31,7 +31,7 @@ export const inject = ["slots", "locale", "remote", "uiWorkspace", "workspaces",
 export async function apply(ctx: Context): Promise<void> {
   const unmount = await ctx.remote.$mount(remoteInfo);
   ctx.effect(() => unmount);
-  ctx.inject(["remote.shinkuTempWorkspace"], mountTempWorkspace);
+  ctx.inject(["remote:shinkuTempWorkspace"], mountTempWorkspace);
 }
 
 function mountTempWorkspace(ctx: Context): void {

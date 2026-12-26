@@ -1,5 +1,5 @@
 /** Shared session state, with independent read, write and surface lifetimes. */
-import type { CommandContribution, SelectOption } from "@deepseek-ai/dsh-client-ui-commands/client";
+import type { CommandContribution, SelectOption } from "@deepseek-ai/dsh-client-commands/client";
 import type { McpServerView, ProfileSnapshot, SelectionView, SessionSelection } from "../contracts.ts";
 import type { ManagerApi } from "./api.ts";
 import { McpIcon } from "./icon.tsx";
