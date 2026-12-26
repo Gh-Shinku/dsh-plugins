@@ -8,7 +8,7 @@ import LlmRuntime, { createUserMessage, ToolCallId } from "@deepseek-ai/dsh-llm"
 import McpServerManager from "@deepseek-ai/dsh-mcp-manager";
 import McpResources from "@deepseek-ai/dsh-mcp-resources";
 import { type PtcRunRequest, type PtcRunResult, type PtcRunSpec, PtcRuntime } from "@deepseek-ai/dsh-ptc-runtime";
-import { SessionId } from "@deepseek-ai/dsh-session";
+import { type SessionEvent, SessionId } from "@deepseek-ai/dsh-session";
 import SessionData from "@deepseek-ai/dsh-session-data-persisted";
 import SessionProjections from "@deepseek-ai/dsh-session-projection";
 import SessionStore from "@deepseek-ai/dsh-session-store";
@@ -69,6 +69,11 @@ async function setup(document: ProfileDocument = { profiles: [], defaultProfileI
   expect(ctx.tools.getAll().map((s) => s.name)).toContain("mcp__a__echo");
   if (mountManager) await mount(ctx, document);
   return ctx;
+}
+
+async function createFromSeed(ctx: Context, id: ReturnType<typeof SessionId>, seed: readonly SessionEvent[]) {
+  const data = await ctx.sessionData.create(id, undefined, { seed });
+  return ctx.agents.createFromData(data);
 }
 
 async function mount(ctx: Context, document: ProfileDocument = { profiles: [], defaultProfileId: "" }) {
@@ -143,10 +148,7 @@ it("keeps session snapshots independent of templates and inherits the snapshot i
   const first = await ctx.agents.create({ sessionId: SessionId("first") });
   document.profiles[0]?.servers.push("b");
   expect(ctx.shinkuMcpManager.selection(first.agent.id).selection.servers).toEqual(["a"]);
-  const restored = await ctx.agents.create({
-    sessionId: SessionId("restored"),
-    seed: first.agent.session.snapshotEvents(),
-  });
+  const restored = await createFromSeed(ctx, SessionId("restored"), first.agent.session.snapshotEvents());
   expect(ctx.shinkuMcpManager.selection(restored.agent.id).selection.servers).toEqual(["a"]);
   const later = await ctx.agents.create({ sessionId: SessionId("later") });
   expect(ctx.shinkuMcpManager.selection(later.agent.id).selection.servers).toEqual(["a", "b"]);
@@ -168,10 +170,7 @@ it("allows MCP changes after a turn starts and refreshes declarations, guards an
   expect((await call(ctx, handle.agent, "mcp__a__echo")).isError).toBe(true);
   expect((await call(ctx, handle.agent, "mcp__b__echo")).isError).toBe(false);
   expect(ctx.shinkuMcpManager.selection(other.agent.id).selection.servers).toEqual([]);
-  const restored = await ctx.agents.create({
-    sessionId: SessionId("changed-copy"),
-    seed: handle.agent.session.snapshotEvents(),
-  });
+  const restored = await createFromSeed(ctx, SessionId("changed-copy"), handle.agent.session.snapshotEvents());
   expect(ctx.shinkuMcpManager.selection(restored.agent.id).selection.servers).toEqual(["b"]);
 });
 
@@ -367,6 +366,6 @@ it("refuses an invalid persisted selection before the restored agent becomes usa
   const first = await ctx.agents.create({ sessionId: SessionId("valid") });
   const seed = JSON.parse(JSON.stringify(first.agent.session.snapshotEvents()));
   seed.find((event: { type: string }) => event.type === "plugin:shinku/mcp-manager/selection").data.version = 99;
-  await expect(ctx.agents.create({ sessionId: SessionId("corrupted"), seed })).rejects.toThrow();
+  await expect(createFromSeed(ctx, SessionId("corrupted"), seed)).rejects.toThrow();
   expect(ctx.agents.list().some((agent) => agent.id === "corrupted")).toBe(false);
 });

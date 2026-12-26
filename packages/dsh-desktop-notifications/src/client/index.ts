@@ -26,7 +26,7 @@ export async function apply(ctx: Context): Promise<void> {
   if (!isDesktop()) return;
   const unmount = await ctx.remote.$mount(remoteInfo);
   ctx.effect(() => unmount);
-  ctx.inject(["remote.shinkuDesktopNotifications"], mountNotifications);
+  ctx.inject(["remote:shinkuDesktopNotifications"], mountNotifications);
 }
 
 function mountNotifications(ctx: Context): void {

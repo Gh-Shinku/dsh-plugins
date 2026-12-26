@@ -2,6 +2,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-api-remotes/client";
 import type {} from "@deepseek-ai/dsh-api-session-controller/client";
+import type {} from "@deepseek-ai/dsh-client-commands/client";
 import type {} from "@deepseek-ai/dsh-client-locale/client";
 import type {} from "@deepseek-ai/dsh-client-ui-commands/client";
 import type {} from "@deepseek-ai/dsh-client-ui-conversation/client";
@@ -31,7 +32,7 @@ export const inject = ["slots", "locale", "remote", "sessions", "conversation", 
 export async function apply(ctx: Context): Promise<void> {
   const unmount = await ctx.remote.$mount(remoteInfo);
   ctx.effect(() => unmount);
-  ctx.inject(["remote.shinkuMcpManager"], mountUi);
+  ctx.inject(["remote:shinkuMcpManager"], mountUi);
 }
 
 function mountUi(ctx: Context): void {

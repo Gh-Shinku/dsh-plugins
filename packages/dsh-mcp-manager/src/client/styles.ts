@@ -16,15 +16,15 @@ export const styles = `
 .shinku-mcp-profile-trigger > svg { flex:none; }
 /* Native outline buttons reserve a transparent border before their inset stroke.
    Remove that extra inset so their visible edge aligns with the input and row edges. */
-.shinku-mcp-secondary { border:0; background:var(--dsw-alias-bg-module-platform); color:var(--dsw-alias-label-primary); box-shadow:inset 0 0 0 var(--dsh-hairline-width,0.5px) var(--dsh-button-outline-color,var(--dsw-alias-border-l4)); }
-.shinku-mcp-danger { --dsh-button-outline-color:var(--dsw-alias-state-error-primary); color:var(--dsw-alias-state-error-primary); background:transparent; }
+button.shinku-mcp-secondary { border:0; background:var(--dsw-alias-bg-module-platform); color:var(--dsw-alias-label-primary); box-shadow:inset 0 0 0 var(--dsh-hairline-width,0.5px) var(--dsh-button-outline-color,var(--dsw-alias-border-l4)); }
+button.shinku-mcp-danger { --dsh-button-outline-color:var(--dsw-alias-state-error-primary); color:var(--dsw-alias-state-error-primary); background:transparent; }
 .shinku-mcp-delete-dialog h2 > svg { color:var(--dsw-alias-state-error-primary); }
 @media(hover:hover) {
-  .shinku-mcp-secondary:hover:not(:disabled) { background:var(--dsw-alias-interactive-bg-hover); }
-  .shinku-mcp-danger:hover:not(:disabled) { background:var(--dsw-alias-interactive-bg-hover-danger); }
+  button.shinku-mcp-secondary:hover:not(:disabled) { background:var(--dsw-alias-interactive-bg-hover); }
+  button.shinku-mcp-danger:hover:not(:disabled) { background:var(--dsw-alias-interactive-bg-hover-danger); }
 }
-.shinku-mcp-danger:active:not(:disabled) { background:var(--dsw-alias-interactive-bg-hover-danger); }
-.shinku-mcp-danger:focus-visible { outline:2px solid var(--dsw-alias-state-error-primary); outline-offset:2px; }
+button.shinku-mcp-danger:active:not(:disabled) { background:var(--dsw-alias-interactive-bg-hover-danger); }
+button.shinku-mcp-danger:focus-visible { outline:2px solid var(--dsw-alias-state-error-primary); outline-offset:2px; }
 .shinku-mcp-setting-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(160px,240px); align-items:center; gap:16px; padding:16px 0; border-bottom:0.5px solid var(--dsw-alias-border-l2); }
 .shinku-mcp-setting-row > label:only-child { grid-column:1 / -1; }
 .shinku-mcp-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:24px 0 12px; }

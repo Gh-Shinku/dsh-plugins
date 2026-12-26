@@ -96,7 +96,7 @@ describe("client New Session interception", () => {
         $mount: vi.fn(async () => () => {}),
         shinkuTempWorkspace: { createDirectory },
       } as unknown as Context["remote"]);
-      inner.provide("remote.shinkuTempWorkspace" as string, { createDirectory });
+      inner.provide("remote:shinkuTempWorkspace" as string, { createDirectory });
     });
 
     // Simulate sidebar capturing ctx.get("uiWorkspace") before our plugin loads.

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 import * as cordis from "@deepseek-ai/cordis";
 import * as store from "@deepseek-ai/dsh-client-store";
-import type { ClientSessionContext, InputTriggerSource } from "@deepseek-ai/dsh-client-ui-input-trigger/client";
+import type { ClientSessionContext, InputTriggerSource } from "@deepseek-ai/dsh-client-input-trigger/client";
 import * as primitives from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type { SessionId } from "@deepseek-ai/dsh-session/types";
 import * as react from "react";
@@ -24,6 +24,21 @@ const modules: Record<string, unknown> = {
   "react/jsx-runtime": jsx,
   react,
 };
+let clientCommands: typeof import("@deepseek-ai/dsh-client-commands/client") | undefined;
+runInThisContext(
+  `(window) => {${readFileSync(new URL(import.meta.resolve("@deepseek-ai/dsh-client-commands/client")), "utf8")}\n}`,
+)({
+  __ModuleLoader__: {
+    load: ({ factory }: { factory: (require: (id: string) => unknown) => typeof clientCommands }) => {
+      clientCommands = factory((id) => {
+        if (!(id in modules)) throw new Error(`Unexpected native import ${id}`);
+        return modules[id];
+      });
+    },
+  },
+});
+if (!clientCommands) throw new Error("Native client commands did not load");
+modules["@deepseek-ai/dsh-client-commands/client"] = clientCommands;
 let native: typeof import("@deepseek-ai/dsh-client-ui-commands/client");
 runInThisContext(
   `(window) => {${readFileSync(new URL(import.meta.resolve("@deepseek-ai/dsh-client-ui-commands/client")), "utf8")}\n}`,
@@ -114,7 +129,7 @@ it("registers one MCP contribution in the native command source for slash and Ad
   } as never);
   const commandsRemote = { list: async () => ({ ok: true, value: [] }) };
   ctx.provide("remote", { commands: commandsRemote, $on: () => () => {} } as never);
-  ctx.provide("remote.commands", commandsRemote as never);
+  ctx.provide("remote:commands", commandsRemote as never);
   const fiber = ctx.plugin(native.CommandUiRuntime);
   await fiber.await();
   const { contribution, replace } = fixture();
