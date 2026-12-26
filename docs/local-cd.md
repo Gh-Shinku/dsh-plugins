@@ -8,7 +8,7 @@ Fully quit Harness Desktop, including its tray process, then run:
 pnpm cd:local
 ```
 
-The JavaScript script works on Windows, macOS, and Linux wherever Harness Desktop is supported. It runs `pnpm check` and `pnpm pack:check`, copies both verified archives into a unique `.artifacts/local-cd/` delivery directory, saves profile metadata for recovery, and installs the archives together using `dsh plugin --profile desktop add --ignore-scripts --save-exact`. It verifies installed file hashes, bundle enablement, and preservation of unrelated dependencies and bundles. The official CLI owns locking and compatibility checks.
+The JavaScript script works on Windows, macOS, and Linux wherever Harness Desktop is supported. It runs `pnpm check` and `pnpm pack:check`, copies the verified archives into a unique `.artifacts/local-cd/` delivery directory, saves profile metadata for recovery, and installs the needed archives using `dsh plugin --profile desktop add --ignore-scripts --save-exact`. It verifies installed file hashes, bundle enablement, and preservation of unrelated dependencies and bundles. The official CLI owns locking and compatibility checks. When a plugin was already a profile dependency but its bundle was disabled (for example by Desktop recovery), the script enables that installed bundle again after the CLI succeeds. Plugins whose installed runtime files and version already match this build are verified without being reinstalled; pass `--force` to install every plugin anyway.
 
 Options:
 
