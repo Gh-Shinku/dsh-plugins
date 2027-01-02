@@ -130,8 +130,8 @@ it("registers one MCP contribution in the native command source for slash and Ad
   const commandsRemote = { list: async () => ({ ok: true, value: [] }) };
   ctx.provide("remote", { commands: commandsRemote, $on: () => () => {} } as never);
   ctx.provide("remote:commands", commandsRemote as never);
-  const fiber = ctx.plugin(native.CommandUiRuntime);
-  await fiber.await();
+  const fiber = ctx.use(native.CommandUiRuntime);
+  await fiber;
   const { contribution, replace } = fixture();
   const command = ctx.get("commandUi");
   if (!command) throw new Error("Native command service did not start");

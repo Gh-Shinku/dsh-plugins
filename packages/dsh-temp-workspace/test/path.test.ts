@@ -170,12 +170,12 @@ describe("TempWorkspace host service", () => {
     const ctx = new Context();
     contexts.push(ctx);
     let settingsFixture!: SettingsFixture;
-    await ctx.plugin((inner) => {
+    await ctx.use((inner) => {
       settingsFixture = new SettingsFixture(inner);
     });
 
     let currentTemplate = `${join(root, "custom")}/{date}-{id}`;
-    await ctx.plugin({
+    await ctx.use({
       inject: TempWorkspace.inject,
       apply(inner: Context) {
         new TempWorkspace(inner, { pathTemplate: { get: () => currentTemplate } });
