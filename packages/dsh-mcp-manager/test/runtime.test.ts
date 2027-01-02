@@ -40,18 +40,18 @@ class SettingsFixture extends Service {
 async function setup(document: ProfileDocument = { profiles: [], defaultProfileId: "" }, mountManager = true) {
   const ctx = new Context();
   contexts.push(ctx);
-  await ctx.plugin(SessionData);
-  await ctx.plugin(SessionProjections);
-  await ctx.plugin(SystemPrompt);
-  await ctx.plugin(ToolRuntime);
-  await ctx.plugin(NativeRegistry);
-  await ctx.plugin(LlmRuntime);
-  await ctx.plugin(SessionStore);
+  await ctx.use(SessionData);
+  await ctx.use(SessionProjections);
+  await ctx.use(SystemPrompt);
+  await ctx.use(ToolRuntime);
+  await ctx.use(NativeRegistry);
+  await ctx.use(LlmRuntime);
+  await ctx.use(SessionStore);
 
-  await ctx.plugin(AgentRegistry);
-  await ctx.plugin(AgentLoop, { agents: [] });
-  await ctx.plugin(Loader, { baseUrl: pathToFileURL(`${process.cwd()}/`).href });
-  await ctx.plugin(SettingsFixture);
+  await ctx.use(AgentRegistry);
+  await ctx.use(AgentLoop, { agents: [] });
+  await ctx.use(Loader, { baseUrl: pathToFileURL(`${process.cwd()}/`).href });
+  await ctx.use(SettingsFixture);
   await ctx.loader.root.update(
     ["a", "b"].map((id) => ({
       id,
@@ -77,7 +77,7 @@ async function createFromSeed(ctx: Context, id: ReturnType<typeof SessionId>, se
 }
 
 async function mount(ctx: Context, document: ProfileDocument = { profiles: [], defaultProfileId: "" }) {
-  await ctx.plugin({
+  await ctx.use({
     inject: McpManager.inject,
     apply(inner: Context) {
       new McpManager(inner, { templates: { get: () => document } });
@@ -113,7 +113,7 @@ it("isolates concurrent sessions through native MCP discovery, prompt assembly a
 
 it("discovers native manager servers without Loader entries and preserves session admission and public-only views", async () => {
   const ctx = await setup();
-  await ctx.plugin(McpServerManager, {
+  await ctx.use(McpServerManager, {
     servers: {
       managed: {
         transport: "stdio",
@@ -254,7 +254,7 @@ class PresentationRuntime extends PtcRuntime {
 
 it("filters the PTC SDK and blocks nested programmatic dispatch to unselected scoped tools", async () => {
   const ctx = await setup();
-  await ctx.plugin(PresentationRuntime);
+  await ctx.use(PresentationRuntime);
   const handle = await ctx.agents.create({ sessionId: SessionId("ptc") });
   handle.agent.ctx.tools.register(
     defineContentToolFixture({
@@ -304,7 +304,7 @@ it("filters the PTC SDK and blocks nested programmatic dispatch to unselected sc
 
 it("restricts native MCP resource access and publishes only selected server names", async () => {
   const ctx = await setup();
-  await ctx.plugin(McpResources);
+  await ctx.use(McpResources);
   const handle = await ctx.agents.create({ sessionId: SessionId("resources") });
   ctx.shinkuMcpManager.select(handle.agent.id, choice(["a"]));
   expect((await call(ctx, handle.agent, "list_mcp_resources", { server: "a" })).isError).toBe(false);
@@ -318,7 +318,7 @@ it("restricts native MCP resource access and publishes only selected server name
 
 it.each([false, true])("preserves step admission in the filtered PTC SDK (enabled=%s)", async (enabled) => {
   const ctx = await setup();
-  await ctx.plugin(PresentationRuntime);
+  await ctx.use(PresentationRuntime);
   const { agent } = await ctx.agents.create({ sessionId: SessionId("conditional-ptc") });
   const register = () =>
     ctx.tools.register(

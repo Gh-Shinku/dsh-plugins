@@ -67,7 +67,7 @@ describe("client New Session interception", () => {
     const ctx = new Context();
     contexts.push(ctx);
     let rawUiWorkspace!: FakeUiWorkspace;
-    await ctx.plugin((inner) => {
+    await ctx.use((inner) => {
       rawUiWorkspace = new FakeUiWorkspace(inner);
     });
 
@@ -76,7 +76,7 @@ describe("client New Session interception", () => {
     const registeredSections: unknown[] = [];
 
     // Register minimal client services required by the plugin.
-    await ctx.plugin((inner) => {
+    await ctx.use((inner) => {
       inner.provide("locale", { register: () => () => {}, bind: () => t } as unknown as Context["locale"]);
       inner.provide("slots", {
         inject: (_name: string, factory: () => () => void) => {
@@ -103,7 +103,7 @@ describe("client New Session interception", () => {
     const sidebarNav = ctx.get("uiWorkspace");
     if (!sidebarNav) throw new Error("Expected uiWorkspace service");
 
-    const pluginFiber = ctx.plugin({
+    const pluginFiber = ctx.use({
       inject: ["slots", "locale", "remote", "uiWorkspace", "workspaces", "configForms"],
       apply,
     });
